@@ -234,13 +234,14 @@ const Home = () => {
     <h2 className="text-3xl font-bold text-slate-600 my-4 tracking-tight text-left">Outils de fabrication moodle et OA</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-7xl">
             {[
-        /*{ to: "/tools/QuizAuthorApp", subtitle: "Quiz moodle | Conception – Auteurs", title: "Concepteur de quiz", desc: "Créez vos quiz moodle en toute simplicité avec un éditeur WYSIWYG et exportez-les en .xml. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: ListChecks, color: "bg-emerald-400" }, */    
-        { to: "/tools/Quiz_app", subtitle: "Quiz moodle | Intégration – CIF > TEM", title: "Générateur de XML quiz", desc: "Convertisseur de gabarit auteur .docx vers .xml à importer sur moodle. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: FileCode2, color: "bg-emerald-500" },
-        { to: "/tools/XMLtoPDFApp", subtitle: "Quiz moodle | Extraction – TEM > CIF", title: "Convertisseur Quiz vers Docx/Pdf", desc: "Transformez facilement vos banques moodle .xml en PDF ou en .docx pour le recettage.", icon: IconFile, color: "bg-emerald-600" },
-        // Userscripts
+          // Userscripts
         { to: "/tools/AuditScript", subtitle: "Moodle", title: "Outil d'auto-contrôle", desc: "Panneau d'outils d'audits  pour moodle : audit typographique, vérification des liens, fichiers et SCORM", icon: ShieldCheck, color: "bg-pink-300" },
         { to: "/tools/AttoCustomApp", subtitle: "Moodle – ATTO & Tiny MCE", title: "Éditeur personnalisé", desc: "Intégration d'outils perso : nettoyage typographique auto, modèles HTML et redimensionnement de l'éditeur.", icon: IconPen, color: "bg-pink-200" },
         { to: "/tools/GiottoeditorApp", subtitle: "Giotto", title: "Éditeur personnalisé", desc: "Éditeur de texte modal avec nettoyage typographique auto et application de règles typographiques.", icon: ScanText, color: "bg-red-400" },
+          //Webapp moodle quiz
+        /*{ to: "/tools/QuizAuthorApp", subtitle: "Quiz moodle | Conception – Auteurs", title: "Concepteur de quiz", desc: "Créez vos quiz moodle en toute simplicité avec un éditeur WYSIWYG et exportez-les en .xml. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: ListChecks, color: "bg-emerald-400" }, */    
+        { to: "/tools/Quiz_app", subtitle: "Quiz moodle | Intégration – CIF > TEM", title: "Générateur de XML quiz", desc: "Convertisseur de gabarit auteur .docx vers .xml à importer sur moodle. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: FileCode2, color: "bg-emerald-500" },
+        { to: "/tools/XMLtoPDFApp", subtitle: "Quiz moodle | Extraction – TEM > CIF", title: "Convertisseur Quiz vers Docx/Pdf", desc: "Transformez facilement vos banques moodle .xml en PDF ou en .docx pour le recettage.", icon: IconFile, color: "bg-emerald-600" },
 
       ].map((tool, i) => (
         <Link key={i} to={tool.to} className="group bg-white  p-6 rounded-[2rem] shadow-xl shadow-indigo-500/5 border border-slate-100 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-start text-left gap-4">
