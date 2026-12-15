@@ -857,7 +857,12 @@ const setCellHtml = (xmlDoc, cellNode, html, bulletNumId = null) => {
     return;
   }
 
-  const parsedHtml = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+    // Supprime les <br> (et éventuels espaces/&nbsp;) placés juste avant une liste <ul> ou <ol>
+  const cleanedHtml = html.replace(
+    /(?:<br\s*\/?>\s*(?:&nbsp;|\u00a0)?\s*)+(?=(?:<\/(?:p|div|span)>\s*)*<(?:ul|ol)\b)/gi,
+    ''
+  );
+  const parsedHtml = new DOMParser().parseFromString(`<div>${cleanedHtml}</div>`, 'text/html');
   const root = parsedHtml.body.firstChild;
 
   const appendInlineRuns = (htmlNode, targetP, style = {}) => {
