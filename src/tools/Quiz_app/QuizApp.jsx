@@ -255,7 +255,7 @@ const checkHTMLTags = (html) => {
 
 export default function MoodleQuizApp() {
   const [file, setFile] = useState(null);
-  const [quizId, setQuizId] = useState("X–XXX–DA–WB–XX–26");
+  const [quizId, setQuizId] = useState("X-XXXX-DA-WB-XX-26");
   const [descriptions, setDescriptions] = useState(["<div class=\"FondCouleur1 p-3\">\n  <strong>Séance&nbsp;1 – Titre de la séance&nbsp;1</strong>\n</div>"]);
   const [categories, setCategories] = useState([""]);
   const [scanStatus, setScanStatus] = useState('idle'); 
@@ -1219,10 +1219,10 @@ export default function MoodleQuizApp() {
         <div className="lg:w-[45%] p-8 flex flex-col border-r border-slate-100 bg-white overflow-y-auto max-h-[90vh]">
           <header className="mb-8">
             <div className="flex items-center gap-4 mb-2">
-              <div className="p-3 bg-blue-600 rounded-xl shadow-lg shadow-blue-200"><FileCode2 className="text-white" size={24} /></div>
+              <div className="p-3 bg-emerald-500 rounded-xl shadow-lg shadow-slate-200"><FileCode2 className="text-white" size={24} /></div>
               <div>
                 <h1 className="text-xl font-black tracking-tight text-slate-800">Générateur XML Moodle</h1>
-                <p className="text-blue-600 text-xs font-bold tracking-[0.2em] uppercase mt-1">Gabarit Word → Moodle</p>
+                <p className="text-emerald-500 text-xs font-bold tracking-[0.2em] uppercase mt-1">Gabarit Word → Moodle</p>
               </div>
             </div>
           </header>
@@ -1232,7 +1232,7 @@ export default function MoodleQuizApp() {
               <label className="text-xs font-black text-slate-500 uppercase tracking-widest">
                 Identifiant du Quiz (Racine) <span className="text-red-500">*</span>
               </label>
-              <input type="text" value={quizId} onChange={(e) => setQuizId(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all" placeholder="Ex: 3-0421-DA-WB-06-26"/>
+              <input type="text" value={quizId} onChange={(e) => setQuizId(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all" placeholder="Ex: 3-0421-DA-WB-06-26"/>
             </div>
 
             <div className="space-y-3 pt-2">

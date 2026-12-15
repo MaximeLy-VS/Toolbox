@@ -276,6 +276,7 @@ export default function AuditEditorialApp() {
                     </div>
                   </li>)}
                   <li>Rendez-vous sur une page de cours Moodle : un bouton apparaîtra en bas à droite pour ouvrir le panneau d'audit.</li>
+                  <li>Lors de la première utilisation du detecteur de lien, vous devrez <b>autoriser l'extension à accéder aux pages web externes</b>.</li>
                 </ol>
               </AccordionItem>
 

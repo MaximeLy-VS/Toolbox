@@ -26,6 +26,9 @@ import {
   ShieldCheck,
   PenTool as IconPen,
   ScanText,
+  FileCode as IconFile,
+  ListChecks,
+  ImageUpscale,
 } from 'lucide-react';
 
 /**
@@ -135,31 +138,37 @@ export const CopyButton = ({ text, onClick, label = "Copier", primary = false })
   );
 };
 
-const ToolWrapper = ({ children }) => (
+const ToolWrapper = ({ children, hideBackButton = false }) => (
   <div className="min-h-screen flex flex-col p-4 md:p-8 animate-in fade-in duration-500">
     <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
-      <Link to="/" className="inline-flex items-center shrink-0 gap-2 text-slate-500 hover:text-indigo-600 font-medium mb-6 group transition-all">
-        <div className="p-2 bg-white rounded-xl shadow-sm group-hover:shadow-md transition-all">
-          <ChevronLeft size={20} />
-        </div>
-        Retour au Dashboard
-      </Link>
+      {!hideBackButton && (
+        <Link to="/" className="inline-flex items-center shrink-0 gap-2 text-slate-500 hover:text-indigo-600 font-medium mb-6 group transition-all">
+          <div className="p-2 bg-white rounded-xl shadow-sm group-hover:shadow-md transition-all">
+            <ChevronLeft size={20} />
+          </div>
+          Retour au Dashboard
+        </Link>
+      )}
       {children}
     </div>
-   <footer className="text-center shrink-0">
-     <p className="mt-8 text-slate-400 text-sm">Maxime Lyon</p>
-   </footer>
+    <footer className="text-center shrink-0">
+      <p className="mt-8 text-slate-400 text-sm">Maxime Lyon</p>
+    </footer>
   </div>
 );
 
 import ANimageApp from './tools/AN_Image/ANimageApp';
 import ANtableApp from './tools/AN_tableau/ANtableApp';
 import MockupApp from './tools/Mockup_app/MockupApp';
+import MediaExtractorApp from './tools/Media_extract/MediaExtractorApp.jsx';
 import AnnotationApp from './tools/AN_Annotation/AnnotationApp';
 import MoodleQuizApp from './tools/Quiz_app/QuizApp';
+import XMLtoPDFApp from './tools/XMLtoPDFApp/XMLtoPDFApp';
 import AuditEditorialApp from './tools/scripts/AuditScript';
 import AttoCustomApp from './tools/scripts/AttoCustomApp';
 import GiottoeditorApp from './tools/scripts/GiottoeditorApp';
+import QuizAuthorApp from './tools/QuizAuthorApp/QuizAuthorApp';
+
 
 /**
  * --- DASHBOARD PRINCIPAL ---
@@ -222,21 +231,29 @@ const Home = () => {
       ))}
         </div>
       */}
-    <h2 className="text-3xl font-bold text-slate-600 my-4 tracking-tight text-left">Outils de préparation moodle et OA</h2>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 w-full max-w-7xl">
+    <h2 className="text-3xl font-bold text-slate-600 my-4 tracking-tight text-left">Outils de fabrication moodle et OA</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-7xl">
             {[
-        { to: "/tools/Quiz_app", title: "Générateur de XML quiz moodle", desc: "Convertisseur de gabarit en .xml à importer sur moodle. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: FileCode2, color: "bg-pink-600" },
-        { to: "/tools/AuditScript", title: "Outil d'audit moodle intégré", desc: "Panneau d'outils d'audits  pour moodle : audit typographique, vérification des liens, fichiers et SCORM", icon: ShieldCheck, color: "bg-pink-300" },
-        { to: "/tools/AttoCustomApp", title: "Éditeurs moodle personnalisés ATTO & TinyMCE", desc: "Intégration d'outils perso : nettoyage typographique auto, modèles HTML et redimensionnement de l'éditeur.", icon: IconPen, color: "bg-pink-200" },
-        { to: "/tools/GiottoeditorApp", title: "Éditeur Giotto personnalisé", desc: "Éditeur de texte modal avec nettoyage typographique auto et application de règles typographiques.", icon: ScanText, color: "bg-red-400" },
+        { to: "/tools/QuizAuthorApp", subtitle: "Quiz moodle | Conception – Auteurs", title: "Concepteur de quiz", desc: "Créez vos quiz moodle en toute simplicité avec un éditeur WYSIWYG et exportez-les en .xml. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: ListChecks, color: "bg-emerald-400" },     
+        { to: "/tools/Quiz_app", subtitle: "Quiz moodle | Intégration – CIF > TEM", title: "Générateur de XML quiz", desc: "Convertisseur de gabarit auteur .docx vers .xml à importer sur moodle. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: FileCode2, color: "bg-emerald-500" },
+        { to: "/tools/XMLtoPDFApp", subtitle: "Quiz moodle | Extraction – TEM > CIF", title: "Convertisseur Quiz vers Docx/Pdf", desc: "Transformez facilement vos banques moodle .xml en PDF ou en .docx pour le recettage.", icon: IconFile, color: "bg-emerald-600" },
+        // Userscripts
+        { to: "/tools/AuditScript", subtitle: "Moodle", title: "Outil d'auto-contrôle", desc: "Panneau d'outils d'audits  pour moodle : audit typographique, vérification des liens, fichiers et SCORM", icon: ShieldCheck, color: "bg-pink-300" },
+        { to: "/tools/AttoCustomApp", subtitle: "Moodle – ATTO & Tiny MCE", title: "Éditeur personnalisé", desc: "Intégration d'outils perso : nettoyage typographique auto, modèles HTML et redimensionnement de l'éditeur.", icon: IconPen, color: "bg-pink-200" },
+        { to: "/tools/GiottoeditorApp", subtitle: "Giotto", title: "Éditeur personnalisé", desc: "Éditeur de texte modal avec nettoyage typographique auto et application de règles typographiques.", icon: ScanText, color: "bg-red-400" },
 
       ].map((tool, i) => (
         <Link key={i} to={tool.to} className="group bg-white  p-6 rounded-[2rem] shadow-xl shadow-indigo-500/5 border border-slate-100 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-start text-left gap-4">
         <div className="inline-flex justify-content-top gap-3 items-center ">
-          <div className={`p-4 inline-block rounded-2xl ${tool.color} text-white shadow-lg`}><tool.icon size={24} /></div>
-          <h3 className="text-xl font-bold text-slate-800 mb-1 flex items-center tracking-tighter">
-              {tool.title}
+          <div className={`p-4 rounded-2xl ${tool.color} text-white shadow-lg`}><tool.icon size={24} /></div>
+          <div className="flex flex-col">
+            <h4 className="text-sm font-medium text-slate-800 text-gray-400 flex items-center">
+              {tool.subtitle}
+            </h4>
+            <h3 className="text-xl/[1.30rem] w-full font-bold text-slate-800 mb-1 flex items-center tracking-tighter">
+                {tool.title}
             </h3>
+          </div>
            <ArrowRight size={24} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-indigo-600" />
         </div>
             <p className="text-slate-400 text-sm">{tool.desc}</p>
@@ -245,18 +262,25 @@ const Home = () => {
     </div>
 
     <h2 className="text-3xl font-bold text-slate-600 my-4 tracking-tight text-left">Outils d'édition d'images</h2>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-7xl">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-7xl">
             {[
-        { to: "/tools/Mockup_app", title: "Mock-up Studio", desc: "Convertisseur et généateur de\u00A0vignettes et\u00A0bannières.", icon: IconImage, color: "bg-sky-600" },
+        { to: "/tools/Mockup_app", subtitle: "Moodle", title: "Mock-up Studio", desc: "Convertisseur et généateur de\u00A0vignettes et\u00A0bannières.", icon: IconImage, color: "bg-sky-600" },        
         /*{ to: "/tools/AN_Annotation", title: "Éditeur de schémas", desc: "Ajoutez facilement des légendes à\u00A0vos\u00A0schémas\u00A0scientifiques ", icon: PenLine, color: "bg-cyan-600" },*/
-        { to: "/", title: "À venir", desc: "D'autres outils pour l'édition sont à déveloper.", icon: IconLoader, color: "bg-cyan-800" }
+        { to: "/tools/media_extract", subtitle: "Média – PDF et OA", title: "Resize et extracteur d'images", desc: "Récupérez facilement les médias depuis les gabarits à leur format original et vérifiez leur qualité. Redimensionnez-les selon vos besoins.", icon: ImageUpscale, color: "bg-sky-600" },        
+        /*{ to: "/tools/AN_Annotation", title: "Éditeur de schémas", desc: "Ajoutez facilement des légendes à\u00A0vos\u00A0schémas\u00A0scientifiques ", icon: PenLine, color: "bg-cyan-600" },*/
+        { to: "/", title: "À venir", desc: "D'autres outils pour l'édition sont à déveloper.", icon: IconLoader, color: "bg-sky-800" }
       ].map((tool, i) => (
         <Link key={i} to={tool.to} className="group bg-white  p-6 rounded-[2rem] shadow-xl shadow-indigo-500/5 border border-slate-100 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-start text-left gap-4">
         <div className="inline-flex gap-3 items-center">
           <div className={`p-4 inline-block rounded-2xl ${tool.color} text-white shadow-lg`}><tool.icon size={24} /></div>
-          <h3 className="text-xl font-bold text-slate-800 mb-1 flex items-center tracking-tighter">
-              {tool.title}
+          <div className="flex flex-col">
+            <h4 className="text-sm font-medium text-slate-800 text-gray-400 flex items-center">
+              {tool.subtitle}
+            </h4>
+            <h3 className="text-xl font-bold text-slate-800 mb-1 flex items-center tracking-tighter">
+                {tool.title}
             </h3>
+          </div>
            <ArrowRight size={24} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-indigo-600" />
         </div>
             <p className="text-slate-400 text-sm">{tool.desc}</p>
@@ -279,11 +303,14 @@ export default function App() {
             <Route path="/tools/AN_Image" element={<ToolWrapper><ANimageApp /></ToolWrapper>} />
             <Route path="/tools/AN_tableau" element={<ToolWrapper><ANtableApp /></ToolWrapper>} />
             <Route path="/tools/Mockup_app" element={<ToolWrapper><MockupApp /></ToolWrapper>} />
+            <Route path="/tools/media_extract" element={<ToolWrapper><MediaExtractorApp /></ToolWrapper>} />
             <Route path="/tools/AN_Annotation" element={<ToolWrapper><AnnotationApp /></ToolWrapper>} />
             <Route path="/tools/Quiz_app" element={<ToolWrapper><MoodleQuizApp /></ToolWrapper>} />
             <Route path="/tools/AuditScript" element={<ToolWrapper><AuditEditorialApp /></ToolWrapper>} />
             <Route path="/tools/AttoCustomApp" element={<ToolWrapper><AttoCustomApp /></ToolWrapper>} />
             <Route path="/tools/GiottoeditorApp" element={<ToolWrapper><GiottoeditorApp /></ToolWrapper>} />
+            <Route path="/tools/XMLtoPDFApp" element={<ToolWrapper><XMLtoPDFApp /></ToolWrapper>} />
+            <Route path="/tools/QuizAuthorApp" element={<ToolWrapper hideBackButton><QuizAuthorApp /></ToolWrapper>} />
           </Routes>
         </main>
       </div>
