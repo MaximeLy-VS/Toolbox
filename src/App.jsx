@@ -234,7 +234,7 @@ const Home = () => {
     <h2 className="text-3xl font-bold text-slate-600 my-4 tracking-tight text-left">Outils de fabrication moodle et OA</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-7xl">
             {[
-        { to: "/tools/QuizAuthorApp", subtitle: "Quiz moodle | Conception – Auteurs", title: "Concepteur de quiz", desc: "Créez vos quiz moodle en toute simplicité avec un éditeur WYSIWYG et exportez-les en .xml. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: ListChecks, color: "bg-emerald-400" },     
+        /*{ to: "/tools/QuizAuthorApp", subtitle: "Quiz moodle | Conception – Auteurs", title: "Concepteur de quiz", desc: "Créez vos quiz moodle en toute simplicité avec un éditeur WYSIWYG et exportez-les en .xml. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: ListChecks, color: "bg-emerald-400" }, */    
         { to: "/tools/Quiz_app", subtitle: "Quiz moodle | Intégration – CIF > TEM", title: "Générateur de XML quiz", desc: "Convertisseur de gabarit auteur .docx vers .xml à importer sur moodle. Calcul des podérations et malus personnalisable calculé dynamiquement.", icon: FileCode2, color: "bg-emerald-500" },
         { to: "/tools/XMLtoPDFApp", subtitle: "Quiz moodle | Extraction – TEM > CIF", title: "Convertisseur Quiz vers Docx/Pdf", desc: "Transformez facilement vos banques moodle .xml en PDF ou en .docx pour le recettage.", icon: IconFile, color: "bg-emerald-600" },
         // Userscripts
@@ -266,7 +266,7 @@ const Home = () => {
             {[
         { to: "/tools/Mockup_app", subtitle: "Moodle", title: "Mock-up Studio", desc: "Convertisseur et généateur de\u00A0vignettes et\u00A0bannières.", icon: IconImage, color: "bg-sky-600" },        
         /*{ to: "/tools/AN_Annotation", title: "Éditeur de schémas", desc: "Ajoutez facilement des légendes à\u00A0vos\u00A0schémas\u00A0scientifiques ", icon: PenLine, color: "bg-cyan-600" },*/
-        { to: "/tools/media_extract", subtitle: "Média – PDF et OA", title: "Resize et extracteur d'images", desc: "Récupérez facilement les médias depuis les gabarits à leur format original et vérifiez leur qualité. Redimensionnez-les selon vos besoins.", icon: ImageUpscale, color: "bg-sky-600" },        
+        /*{ to: "/tools/media_extract", subtitle: "Média – PDF et OA", title: "Resize et extracteur d'images", desc: "Récupérez facilement les médias depuis les gabarits à leur format original et vérifiez leur qualité. Redimensionnez-les selon vos besoins.", icon: ImageUpscale, color: "bg-sky-600" },*/        
         /*{ to: "/tools/AN_Annotation", title: "Éditeur de schémas", desc: "Ajoutez facilement des légendes à\u00A0vos\u00A0schémas\u00A0scientifiques ", icon: PenLine, color: "bg-cyan-600" },*/
         { to: "/", title: "À venir", desc: "D'autres outils pour l'édition sont à déveloper.", icon: IconLoader, color: "bg-sky-800" }
       ].map((tool, i) => (
