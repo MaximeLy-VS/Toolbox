@@ -21,17 +21,17 @@ import {
 
 const ALL_ROUTES = [
   { to: '/', title: 'Dashboard principal', category: 'Accueil', icon: Home, color: 'bg-slate-700', hidden: false },
-  { to: './tools/AN_Image', title: 'Assistant accessibilité des images', category: 'Accessibilité', icon: Brain, color: 'bg-blue-600', hidden: true },
-  { to: './tools/AN_tableau', title: 'Assistant accessibilité des tableaux', category: 'Accessibilité', icon: TableOK, color: 'bg-indigo-600', hidden: true },
-  { to: './tools/AN_Annotation', title: 'Éditeur de schémas', category: 'Accessibilité / Image', icon: PenLine, color: 'bg-cyan-600', hidden: true },
-  { to: './tools/media_extract', title: "Resize et extracteur d'images", category: 'Image', icon: ImageUpscale, color: 'bg-sky-600', hidden: true },
-  { to: './tools/Mockup_app', title: 'Mock-up Studio', category: 'Image', icon: IconImage, color: 'bg-sky-600', hidden: false },
   { to: './tools/QuizAuthorApp', title: 'Concepteur de quiz', category: 'Moodle Quiz', icon: ListChecks, color: 'bg-emerald-400', hidden: true },
   { to: './tools/Quiz_app', title: 'Générateur de XML quiz', category: 'Moodle Quiz', icon: FileCode2, color: 'bg-emerald-500', hidden: false },
   { to: './tools/XMLtoPDFApp', title: 'Convertisseur Quiz vers Docx/Pdf', category: 'Moodle Quiz', icon: IconFile, color: 'bg-emerald-600', hidden: false },
   { to: './tools/AuditScript', title: "Outil d'auto-contrôle", category: 'Userscript', icon: ShieldCheck, color: 'bg-pink-400', hidden: false },
   { to: './tools/AttoCustomApp', title: 'Éditeur personnalisé (ATTO / TinyMCE)', category: 'Userscript', icon: IconPen, color: 'bg-pink-300', hidden: false },
   { to: './tools/GiottoeditorApp', title: 'Éditeur personnalisé (Giotto)', category: 'Userscript', icon: ScanText, color: 'bg-red-400', hidden: false },
+  { to: './tools/media_extract', title: "Resize et extracteur d'images", category: 'Image', icon: ImageUpscale, color: 'bg-sky-600', hidden: true },
+  { to: './tools/Mockup_app', title: 'Mock-up Studio', category: 'Image', icon: IconImage, color: 'bg-sky-600', hidden: false },
+  { to: './tools/AN_Image', title: 'Assistant accessibilité des images', category: 'Accessibilité', icon: Brain, color: 'bg-blue-600', hidden: true },
+  { to: './tools/AN_tableau', title: 'Assistant accessibilité des tableaux', category: 'Accessibilité', icon: TableOK, color: 'bg-indigo-600', hidden: true },
+  { to: './tools/AN_Annotation', title: 'Éditeur de schémas', category: 'Accessibilité / Image', icon: PenLine, color: 'bg-cyan-600', hidden: true },
 ];
 
 export default function HiddenMenu() {
