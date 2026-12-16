@@ -346,6 +346,16 @@ export default function GiottoeditorApp() {
                     <strong>Paragraphe vides&nbsp;:</strong> nettoie les paragraphes vides.
                   </li>
                 </ul>
+                <p className="mt-3 ">Deux commandes sont disponibles :
+                  <ul className='list-disc space-y-2 pl-4 text-slate-500 marker:text-slate-300'>
+                    <li>
+                      <strong>Ctrl + Espace :</strong> faire apparaitre la fenêtre de l'éditeur enrichi dans Giotto.<br />
+                    </li>
+                    <li>
+                      <strong>Ctrl + Q :</strong> faire apparaitre les espaces insécables sur surbrillance.<br />
+                    </li>
+                  </ul>
+                </p>
               </AccordionItem>
 
               <AccordionItem

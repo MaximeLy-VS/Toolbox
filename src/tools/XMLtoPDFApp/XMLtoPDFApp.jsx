@@ -444,7 +444,11 @@ const htmlToPdfMake = (html, baseStyle = {}) => {
           .filter((li) => li.tagName.toLowerCase() === 'li')
           .map((li) => ({ text: extractInlineRuns(li, baseStyle), margin: [0, 1, 0, 2] }));
         if (listItems.length > 0) {
-          blocks.push({ [tag]: listItems, margin: [6, 2, 0, 5] });
+          blocks.push({
+            [tag]: listItems,
+            type: tag === 'ul' ? 'disc' : undefined,
+            margin: [10, 2, 0, 5],
+          });
         }
         return;
       }
@@ -1010,6 +1014,7 @@ export default function XMLtoPDFApp() {
 
   // Options de mise en page pour les relecteurs
   const [hideParentCategories, setHideParentCategories] = useState(true);
+  const [sortMode, setSortMode] = useState('name'); // 'category' | 'name'
   const [showCategoryPath, setShowCategoryPath] = useState(false);
   const [showReviewBox, setShowReviewBox] = useState(false);
 
@@ -1028,9 +1033,30 @@ export default function XMLtoPDFApp() {
       const parsed = parseMoodleXml(text);
       setItems(parsed);
       setFileName(selectedFile.name);
-      // Propose automatiquement le nom de la dernière catégorie comme titre du PDF
-      const lastCat = [...parsed].reverse().find((it) => it.type === 'category');
-      setDocumentTitle(lastCat ? lastCat.title : selectedFile.name.replace(/\.xml$/i, ''));
+      // Récupère uniquement les catégories qui contiennent des questions/descriptions
+      const activePaths = parsed
+        .filter((it, idx) => it.type === 'category' && parsed[idx + 1]?.type !== 'category')
+        .map((it) => it.fullPath.split('/').filter(Boolean));
+
+      let detectedTitle = selectedFile.name.replace(/\.xml$/i, '');
+
+      if (activePaths.length === 1) {
+        // Cas simple : une seule banque active
+        detectedTitllocale = activePaths[0][activePaths[0].length - 1];
+      } else if (activePaths.length > 1) {
+        // Cas multi sous-banques : on prend le dernier segment commun à tous les chemins
+        let common = activePaths[0];
+        for (let i = 1; i < activePaths.length; i++) {
+          let j = 0;
+          while (j < common.length && j < activePaths[i].length && common[j] === activePaths[i][j]) {
+            j++;
+          }
+          common = common.slice(0, j);
+        }
+        if (common.length > 0) detectedTitle = common[common.length - 1];
+      }
+
+      setDocumentTitle(detectedTitle);
     } catch (err) {
       setItems([]);
       setFileName('');
@@ -1604,13 +1630,47 @@ const handleExportPdf = () => {
   pdfMake.createPdf(docDefinition).download(`${safeFileName}.pdf`);
 };
 
-  // Filtrage des catégories parentes vides (ex: $course$/top/... qui précèdent la vraie catégorie)
-  const visibleItems = items.filter((item, idx) => {
-    if (!hideParentCategories || item.type !== 'category') return true;
-    const next = items[idx + 1];
-    // On masque une catégorie si elle est immédiatement suivie d'une autre catégorie
-    return !(next && next.type === 'category');
-  });
+  const naturalCompare = (a, b) =>
+    (a || '').localeCompare(b || '', 'fr', { numeric: true, sensitivity: 'base' });
+
+  const visibleItems = (() => {
+    // 1. Filtrage des catégories parentes vides (ex: $course$/top/...)
+    const filtered = items.filter((item, idx) => {
+      if (!hideParentCategories || item.type !== 'category') return true;
+      const next = items[idx + 1];
+      return !(next && next.type === 'category');
+    });
+
+    // Mode 1 : Tri à plat par nom / ID de question (ex: _DES01, _Q001, _Q002, ..., _Q010)
+    if (sortMode === 'name') {
+      return filtered
+        .filter((item) => item.type !== 'category')
+        .sort((a, b) => naturalCompare(a.title, b.title));
+    }
+
+    // Mode 2 : Regroupement par sous-banques (avec tri naturel des questions à l'intérieur de chaque sous-banque)
+    const groups = [];
+    let currentGroup = { category: null, items: [] };
+
+    filtered.forEach((item) => {
+      if (item.type === 'category') {
+        if (currentGroup.category || currentGroup.items.length > 0) {
+          groups.push(currentGroup);
+        }
+        currentGroup = { category: item, items: [] };
+      } else {
+        currentGroup.items.push(item);
+      }
+    });
+    if (currentGroup.category || currentGroup.items.length > 0) {
+      groups.push(currentGroup);
+    }
+
+    return groups.flatMap((group) => {
+      const sortedChildren = [...group.items].sort((a, b) => naturalCompare(a.title, b.title));
+      return group.category ? [group.category, ...sortedChildren] : sortedChildren;
+    });
+  })();
 
   const questionCount = items.filter((i) => i.type === 'question').length;
   const descCount = items.filter((i) => i.type === 'description').length;
@@ -1630,6 +1690,26 @@ const handleExportPdf = () => {
         .moodle-html p { margin-bottom: 0.35rem; }
         .moodle-html p:last-child { margin-bottom: 0; }
         .moodle-html img { max-width: 100%; height: auto; border-radius: 0.5rem; margin: 0.5rem 0; }
+        .moodle-html ul,
+        ul.Pucecned18 {
+          list-style-type: disc;
+          padding-left: 1.5rem;
+          margin-top: 0.4rem;
+          margin-bottom: 0.4rem;
+        }
+        .moodle-html ol {
+          list-style-type: decimal;
+          padding-left: 1.5rem;
+          margin-top: 0.4rem;
+          margin-bottom: 0.4rem;
+        }
+        .moodle-html li {
+          margin-bottom: 0.2rem;
+        }
+          .moodle-html [style*="font-size"] {
+          font-size: inherit !important;
+          line-height: inherit !important;
+        }
         .FondCouleur1 {
           background-color: #dbeafe;
           border-left: 4px solid #2563eb;
@@ -1697,7 +1777,7 @@ const handleExportPdf = () => {
             <div className="mt-6 space-y-5">
               <div>
                 <label className="text-xs font-black text-slate-500 uppercase tracking-widest block mb-2">
-                  Titre en en-tête du PDF
+                  Titre en en-tête du document (PDF & Word)
                 </label>
                 <input
                   type="text"
@@ -1709,6 +1789,36 @@ const handleExportPdf = () => {
 
               <div className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
                 <p className="text-xs font-black text-slate-500 uppercase tracking-widest">Options d'affichage</p>
+                <div className="pb-2 border-b border-slate-200/70">
+                  <span className="text-[11px] font-bold text-slate-500 block mb-1.5">
+                    Ordre des questions
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5 bg-slate-200/60 p-1 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => setSortMode('name')}
+                      className={`py-1.5 px-2 rounded-md text-xs font-bold transition-all ${
+                        sortMode === 'name'
+                          ? 'bg-white text-blue-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-800'
+                      }`}
+                    >
+                      Tri par nom / ID
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSortMode('category')}
+                      className={`py-1.5 px-2 rounded-md text-xs font-bold transition-all ${
+                        sortMode === 'category'
+                          ? 'bg-white text-blue-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-800'
+                      }`}
+                    >
+                      Tri par sous-banques
+                    </button>
+
+                  </div>
+                </div>
 
                 <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-slate-700">
                   <input
@@ -1737,7 +1847,7 @@ const handleExportPdf = () => {
                     onChange={(e) => setShowReviewBox(e.target.checked)}
                     className="accent-blue-600 w-4 h-4"
                   />
-                  Ajouter une zone de commentaires par question
+                  Ajouter une zone de commentaires par question (pdf)
                 </label>
               </div>
 
