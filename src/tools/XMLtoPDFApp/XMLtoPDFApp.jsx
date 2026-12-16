@@ -1042,7 +1042,7 @@ export default function XMLtoPDFApp() {
 
       if (activePaths.length === 1) {
         // Cas simple : une seule banque active
-        detectedTitllocale = activePaths[0][activePaths[0].length - 1];
+        detectedTitle = activePaths[0][activePaths[0].length - 1];
       } else if (activePaths.length > 1) {
         // Cas multi sous-banques : on prend le dernier segment commun à tous les chemins
         let common = activePaths[0];
