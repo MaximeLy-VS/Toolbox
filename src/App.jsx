@@ -157,6 +157,7 @@ const ToolWrapper = ({ children, hideBackButton = false }) => (
   </div>
 );
 
+
 import ANimageApp from './tools/AN_Image/ANimageApp';
 import ANtableApp from './tools/AN_tableau/ANtableApp';
 import MockupApp from './tools/Mockup_app/MockupApp';
@@ -168,6 +169,7 @@ import AuditEditorialApp from './tools/scripts/AuditScript';
 import AttoCustomApp from './tools/scripts/AttoCustomApp';
 import GiottoeditorApp from './tools/scripts/GiottoeditorApp';
 import QuizAuthorApp from './tools/QuizAuthorApp/QuizAuthorApp';
+import HiddenMenu from './tools/HiddenMenu';
 
 
 /**
@@ -297,6 +299,7 @@ const Home = () => {
 export default function App() {
   return (
     <Router>
+      <HiddenMenu />
       <div className="relative min-h-screen font-sans antialiased text-slate-900 bg-[#fbfcfd]" style={{ backgroundImage: `url(${backgroundImage})` }}>       
         <main className="relative z-10">
           <Routes>
