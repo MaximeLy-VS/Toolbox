@@ -456,6 +456,79 @@ const getRawWordText = (node) => {
   return str;
 };
 
+  /** Convertit une cellule Word (<w:tc>) en HTML compatible CKEditor (paragraphes, listes, gras/italique) */
+  const wordCellToHtml = (cellNode) => {
+    if (!cellNode) return '';
+
+    const renderRuns = (pNode) => {
+      let html = '';
+      Array.from(pNode.childNodes).forEach((child) => {
+        if (child.nodeName !== 'w:r') return;
+        const rPr = child.getElementsByTagName('w:rPr')[0];
+        const hasTag = (tag) => {
+          const el = rPr?.getElementsByTagName(tag)[0];
+          if (!el) return false;
+          const val = el.getAttribute('w:val');
+          return val !== '0' && val !== 'false' && val !== 'none';
+        };
+
+        let runText = '';
+        Array.from(child.childNodes).forEach((rc) => {
+          if (rc.nodeName === 'w:t') runText += escapeXML(rc.textContent);
+          else if (rc.nodeName === 'w:br') runText += '<br/>';
+          else if (rc.nodeName === 'w:tab') runText += ' ';
+        });
+        if (!runText) return;
+
+        const vertAlign = rPr?.getElementsByTagName('w:vertAlign')[0]?.getAttribute('w:val');
+        if (vertAlign === 'superscript') runText = `<sup>${runText}</sup>`;
+        else if (vertAlign === 'subscript') runText = `<sub>${runText}</sub>`;
+        if (hasTag('w:u')) runText = `<u>${runText}</u>`;
+        if (hasTag('w:i')) runText = `<em>${runText}</em>`;
+        if (hasTag('w:b')) runText = `<strong>${runText}</strong>`;
+
+        html += runText;
+      });
+      return html;
+    };
+
+    const paragraphs = Array.from(cellNode.childNodes).filter((n) => n.nodeName === 'w:p');
+    let out = '';
+    let inList = false;
+
+    paragraphs.forEach((p) => {
+      const rawText = getRawWordText(p).trim();
+      if (!rawText) return;
+
+      const pPr = p.getElementsByTagName('w:pPr')[0];
+      const hasWordList = !!pPr?.getElementsByTagName('w:numPr')[0];
+      const hasManualBullet = /^[-–—•]\s+/.test(rawText);
+      const isListItem = hasWordList || hasManualBullet;
+
+      let innerHtml = renderRuns(p).trim();
+      if (!hasWordList && hasManualBullet) {
+        innerHtml = innerHtml.replace(/^[-–—•]\s+/, '');
+      }
+
+      if (isListItem) {
+        if (!inList) {
+          out += '<ul>';
+          inList = true;
+        }
+        out += `<li>${innerHtml}</li>`;
+      } else {
+        if (inList) {
+          out += '</ul>';
+          inList = false;
+        }
+        out += `<p>${innerHtml}</p>`;
+      }
+    });
+
+    if (inList) out += '</ul>';
+    return out;
+  };
+
 const setWordCheckbox = (xmlDoc, containerNode, index, isChecked) => {
   const val = isChecked ? '1' : '0';
   const legacyBoxes = containerNode.getElementsByTagName('w:checkBox');
@@ -1197,13 +1270,26 @@ useEffect(() => {
         if (history.length > 0) {
             e.preventDefault();
             handleUndo();
-        }
+        }      
         }
     };
 
   window.addEventListener('keydown', onKeyDown);
   return () => window.removeEventListener('keydown', onKeyDown);
 }, [history]);
+
+    // Ctrl+S / Cmd+S pour enregistrer 
+    useEffect(() => {
+      const onSaveKeyDown = (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault(); // Bloque le "Enregistrer la page" du navigateur
+          handleExportDocxRef.current();
+        }
+      };
+
+  window.addEventListener('keydown', onSaveKeyDown);
+  return () => window.removeEventListener('keydown', onSaveKeyDown);
+}, []);
 
   // Liste des questions uniquement + numérotation dynamique
   const questionsOnly = useMemo(() => items.filter((i) => i.itemType === 'question'), [items]);
@@ -1428,6 +1514,7 @@ useEffect(() => {
             const single = (qNode.querySelector('single')?.textContent || 'true').toLowerCase() === 'true';
             qType = single ? 'QCU' : 'QCM';
           }
+          
 
           const answers = Array.from(qNode.getElementsByTagName('answer')).map((ans, aIdx) => {
             const frac = Number(ans.getAttribute('fraction') || '0');
@@ -1555,7 +1642,7 @@ useEffect(() => {
 
               const objective = getRawWordText(rows[1]?.getElementsByTagName('w:tc')[1]).trim();
               const points = Number(getRawWordText(rows[1]?.getElementsByTagName('w:tc')[3]).replace(',', '.')) || 1;
-              const statement = getRawWordText(rows[3]?.getElementsByTagName('w:tc')[1]).trim();
+              const statement = wordCellToHtml(rows[3]?.getElementsByTagName('w:tc')[1]);
               const support = getRawWordText(rows[4]?.getElementsByTagName('w:tc')[1]).trim();
 
               // Mélange des propositions (Ligne 3, dernière cellule)
@@ -1571,15 +1658,16 @@ useEffect(() => {
                 }
               }
               if (feedbackIdx === -1) feedbackIdx = rows.length - 1;
-
+              
+              // Import des propositions
               const props = [];
               for (let r = 6; r < feedbackIdx; r++) {
                 const cells = rows[r].getElementsByTagName('w:tc');
                 if (cells.length < 2) continue;
-                const text = getRawWordText(cells[1]).trim();
-                const frac = Number(getRawWordText(cells[2] || cells[1]).replace(',', '.')) || 0;
-                const isChecked = isWordCheckboxChecked(cells[0]) || frac > 0;
-                if (text) props.push({ id: `p_w_${qIdx}_${r}`, text, isCorrect: isChecked });
+              const text = wordCellToHtml(cells[1]);
+              const frac = Number(getRawWordText(cells[2] || cells[1]).replace(',', '.')) || 0;
+              const isChecked = isWordCheckboxChecked(cells[0]) || frac > 0;
+              if (stripHtml(text)) props.push({ id: `p_w_${qIdx}_${r}`, text, isCorrect: isChecked });
               }
 
               const nbCorrect = props.filter((p) => p.isCorrect).length;
@@ -1590,15 +1678,18 @@ useEffect(() => {
               let fCorrect = '';
               let fPartial = '';
               let fIncorrect = '';
+              
               for (let r = feedbackIdx; r < rows.length; r++) {
                 const cells = rows[r].getElementsByTagName('w:tc');
                 if (cells.length >= 3) {
                   const lbl = getRawWordText(cells[1]).toLowerCase();
-                  const val = getRawWordText(cells[2]).trim();
+                  const val = wordCellToHtml(cells[2]);
+                  if (!stripHtml(val)) continue;
+
                   if (lbl.includes('partiel')) { fPartial = val; hasDifferentiated = true; }
                   else if (lbl.includes('incorrect')) { fIncorrect = val; hasDifferentiated = true; }
                   else if (lbl.includes('correct')) { fCorrect = val; hasDifferentiated = true; }
-                  else fGeneral = val;
+                  else fGeneral = fGeneral ? `${fGeneral}${val}` : val;
                 }
               }
 
@@ -1609,13 +1700,13 @@ useEffect(() => {
                 points,
                 qType,
                 shuffleAnswers: qType === 'TF' ? false : shuffleAnswers,
-                statement: statement ? `<p>${statement}</p>` : '',
+                statement: statement ? `${statement}` : '',
                 support,
                 propositions: props.length >= 2 ? props : createEmptyQuestion().propositions,
-                fGeneral: fGeneral ? `<p>${fGeneral}</p>` : '',
-                fCorrect: fCorrect ? `<p>${fCorrect}</p>` : '',
-                fPartial: fPartial ? `<p>${fPartial}</p>` : '',
-                fIncorrect: fIncorrect ? `<p>${fIncorrect}</p>` : ''
+                fGeneral: fGeneral ? `${fGeneral}` : '',
+                fCorrect: fCorrect ? `${fCorrect}` : '',
+                fPartial: fPartial ? `${fPartial}` : '',
+                fIncorrect: fIncorrect ? `${fIncorrect}` : ''
               });
             }
           });
@@ -2018,6 +2109,10 @@ useEffect(() => {
     }
   };
 
+  const handleExportDocxRef = useRef(handleExportDocx);
+  useEffect(() => {
+    handleExportDocxRef.current = handleExportDocx;
+  });
   // ============================================================================
   // RENDU INTERFACE
   // ============================================================================
@@ -2145,7 +2240,7 @@ useEffect(() => {
             </div>
             <div className="mr-0">
                 <p className="text-xs text-slate-400 text-right">
-                Pensez à sauvegarder régulièrement votre travail sur votre poste car le navigateur peut effacer les données.
+                Pensez à sauvegarder (Ctrl+S) régulièrement votre travail sur votre poste car le navigateur peut effacer les données.
                 </p>
             </div>
           </div>
