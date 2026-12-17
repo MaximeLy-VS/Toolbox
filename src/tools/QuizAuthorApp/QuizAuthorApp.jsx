@@ -1054,6 +1054,7 @@ export default function QuizAuthorApp() {
   const [statusMessage, setStatusMessage] = useState(null); // { type: 'success'|'error', text: '' }
   const [pendingBackup, setPendingBackup] = useState(null);
   const [isSavingDocx, setIsSavingDocx] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const isFirstRenderRef = useRef(true);
 
@@ -1126,6 +1127,23 @@ useEffect(() => {
     localStorage.removeItem(STORAGE_KEY);
     };
 
+    // Avertissement non-enregistré : passe à true dès que l'auteur modifie le quiz (après le montage initial)
+    useEffect(() => {
+      if (isFirstRenderRef.current || pendingBackup) return;
+      setHasUnsavedChanges(true);
+    }, [meta, items]);
+
+    useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (!hasUnsavedChanges) return;
+      e.preventDefault();
+      e.returnValue = ''; // Requis par Chrome/Edge pour afficher la boîte de confirmation native
+    };
+
+      window.addEventListener('beforeunload', handleBeforeUnload);
+      return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [hasUnsavedChanges]);
+
   const resetAll = () => {
     if (!window.confirm('Réinitialiser tout le quiz ? Les données non exportées seront perdues.')) return;
     const freshMission = createEmptyMission(1);
@@ -1138,6 +1156,7 @@ useEffect(() => {
     setPendingBackup(null);
     setStatusMessage(null);
     fileHandleRef.current = null;
+    setHasUnsavedChanges(false);
   };
 
   // Historique d'annulation / rétablissement (undo/redo)
@@ -1482,7 +1501,7 @@ useEffect(() => {
           setMeta(newMeta);
         }
 
-// Extraction Section C (parcours chronologique : Titre 3 juste avant Q1 + Questions)
+        // Extraction Section C (parcours chronologique : Titre 3 juste avant Q1 + Questions)
         const body = xmlDoc.getElementsByTagName('w:body')[0];
         let qIdx = 0;
         let pendingMission = null;
@@ -1611,6 +1630,7 @@ useEffect(() => {
           type: 'success',
           text: `${importedQuestions.length} question(s) importée(s) depuis le gabarit Word.`
         });
+        setHasUnsavedChanges(false);
       } else {
         throw new Error('Format non supporté. Veuillez importer un fichier .docx ou .xml.');
       }
@@ -1972,6 +1992,7 @@ useEffect(() => {
             type: 'success',
             text: `Enregistré dans « ${fileHandleRef.current.name} » !`
           });
+          setHasUnsavedChanges(false);
           return;
         } catch (pickerErr) {
           // L'utilisateur a simplement cliqué sur "Annuler" dans la fenêtre Enregistrer sous
@@ -2098,7 +2119,11 @@ useEffect(() => {
             <button
               onClick={handleExportDocx}
               disabled={isSavingDocx}
-              className="px-3.5 py-2 bg-emerald-200 hover:bg-emerald-300 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors disabled:opacity-70 disabled:cursor-wait"
+              className={`px-3.5 py-2 border rounded-xl text-xs font-bold flex items-center gap-2 transition-colors disabled:opacity-70 disabled:cursor-wait ${
+              hasUnsavedChanges
+                  ? 'bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-800'
+                  : 'bg-emerald-200 hover:bg-emerald-300 border-emerald-200 text-emerald-700'
+                  }`}
             >
               {isSavingDocx ? (
                 <>
