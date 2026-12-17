@@ -1386,13 +1386,16 @@ useEffect(() => {
     }
   };
 
-  // --- GESTION TYPE DE QUESTION & PROPOSITIONS ---
+  // --- GESTION TYPE DE QUESTION & PROPOSITIONS (avec sauvegarde des propositions des QCU/QCM) ---
   const handleQuestionTypeChange = (q, newType) => {
     if (newType === q.qType) return;
     pushHistory('Changement de type');
+
     if (newType === 'TF') {
       updateItem(q.id, {
         qType: 'TF',
+        savedPropositions: q.propositions,
+        savedShuffleAnswers: q.shuffleAnswers,
         shuffleAnswers: false,
         propositions: [
           { id: `p_${Date.now()}_t`, text: 'Vrai', isCorrect: true },
@@ -1400,25 +1403,43 @@ useEffect(() => {
         ]
       });
     } else if (newType === 'QCU') {
-      const props = q.qType === 'TF'
-        ? [
-            { id: `p_${Date.now()}_1`, text: '', isCorrect: true },
-            { id: `p_${Date.now()}_2`, text: '', isCorrect: false }
-          ]
-        : q.propositions.map((p, i) => ({
-            ...p,
-            isCorrect: i === q.propositions.findIndex((x) => x.isCorrect)
-          }));
-      if (!props.some((p) => p.isCorrect) && props.length > 0) props[0].isCorrect = true;
-      updateItem(q.id, { qType: 'QCU', propositions: props });
+      const baseProps =
+        q.qType === 'TF'
+          ? q.savedPropositions?.length >= 2
+            ? q.savedPropositions
+            : [
+                { id: `p_${Date.now()}_1`, text: '', isCorrect: true },
+                { id: `p_${Date.now()}_2`, text: '', isCorrect: false }
+              ]
+          : q.propositions;
+
+      const firstCorrectIdx = baseProps.findIndex((x) => x.isCorrect);
+      const props = baseProps.map((p, i) => ({
+        ...p,
+        isCorrect: i === (firstCorrectIdx >= 0 ? firstCorrectIdx : 0)
+      }));
+
+      updateItem(q.id, {
+        qType: 'QCU',
+        propositions: props,
+        ...(q.qType === 'TF' && { shuffleAnswers: q.savedShuffleAnswers ?? true })
+      });
     } else {
-      const props = q.qType === 'TF'
-        ? [
-            { id: `p_${Date.now()}_1`, text: '', isCorrect: true },
-            { id: `p_${Date.now()}_2`, text: '', isCorrect: false }
-          ]
-        : q.propositions;
-      updateItem(q.id, { qType: 'QCM', propositions: props });
+      const props =
+        q.qType === 'TF'
+          ? q.savedPropositions?.length >= 2
+            ? q.savedPropositions
+            : [
+                { id: `p_${Date.now()}_1`, text: '', isCorrect: true },
+                { id: `p_${Date.now()}_2`, text: '', isCorrect: false }
+              ]
+          : q.propositions;
+
+      updateItem(q.id, {
+        qType: 'QCM',
+        propositions: props,
+        ...(q.qType === 'TF' && { shuffleAnswers: q.savedShuffleAnswers ?? true })
+      });
     }
   };
 
@@ -1786,7 +1807,7 @@ useEffect(() => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${rootId}_Brouillon.xml`;
+    a.download = `${rootId}_Auteur.xml`;
     a.click();
     URL.revokeObjectURL(url);
   };
