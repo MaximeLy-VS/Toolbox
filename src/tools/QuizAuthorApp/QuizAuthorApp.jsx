@@ -2653,7 +2653,54 @@ useEffect(() => {
 
                 {/* GRILLE MÉTADONNÉES + TYPE + MÉLANGE + SUPPORT (FAÇON TABLEAU WORD) */}
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
-                    {/* Ligne 1 : Objectif, Niveau, Points */}
+                    {/* Ligne 1 : Type, Mélange, Support */}
+                    <div className="grid grid-cols-12 gap-2 items-center">
+                      <div className="col-span-4 flex items-center gap-1">
+                          {[
+                          { val: 'QCU', lbl: 'QCU' },
+                          { val: 'QCM', lbl: 'QCM' },
+                          { val: 'TF', lbl: 'Vrai/Faux' }
+                          ].map((t) => (
+                          <button
+                              key={t.val}
+                              onClick={() => handleQuestionTypeChange(selectedItem, t.val)}
+                              className={`flex-1 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                              selectedItem.qType === t.val
+                                  ? 'bg-indigo-600 text-white shadow-sm'
+                                  : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300'
+                              }`}
+                          >
+                              {t.lbl}
+                          </button>
+                          ))}
+                      </div>
+
+                      <div className="col-span-3 col-start-8">
+                          <select
+                          value={selectedItem.acquisitionLevel}
+                          onChange={(e) => updateItem(selectedItem.id, { acquisitionLevel: e.target.value })}
+                          className="w-full px-2 py-0.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-400"
+                          >
+                          {ACQUISITION_LEVELS.map((lvl) => (
+                              <option key={lvl} value={lvl}>{lvl || 'Niveau d’acquisition...'}</option>
+                          ))}
+                          </select>
+                      </div>
+                      <div className="col-span-2 flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
+                          <span className="text-[10px] ml-2 font-black text-slate-400">Points</span>
+                          <input
+                          type="number"
+                          min="0.5"
+                          step="0.5"
+                          value={selectedItem.points}
+                          onChange={(e) => updateItem(selectedItem.id, { points: Number(e.target.value) })}
+                          className="w-full text-xs font-bold text-slate-800 text-right focus:outline-none"
+                          />
+                      </div>
+
+                    </div>
+                  
+                    {/* Ligne 2 : Objectif, Support 
                     <div className="grid grid-cols-12 gap-2 items-center">
                     <div className="col-span-4">
                         <input
@@ -2674,81 +2721,9 @@ useEffect(() => {
                         className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-400"
                         />
                     </div>
-                    <div className="col-span-3">
-                        <select
-                        value={selectedItem.acquisitionLevel}
-                        onChange={(e) => updateItem(selectedItem.id, { acquisitionLevel: e.target.value })}
-                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-400"
-                        >
-                        {ACQUISITION_LEVELS.map((lvl) => (
-                            <option key={lvl} value={lvl}>{lvl || 'Niveau d’acquisition...'}</option>
-                        ))}
-                        </select>
-                    </div>
-                    <div className="col-span-2 flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
-                        <span className="text-[10px] ml-2 font-black text-slate-400 uppercase">Points</span>
-                        <input
-                        type="number"
-                        min="0.5"
-                        step="0.5"
-                        value={selectedItem.points}
-                        onChange={(e) => updateItem(selectedItem.id, { points: Number(e.target.value) })}
-                        className="w-full text-xs font-bold text-slate-800 text-right focus:outline-none"
-                        />
-                    </div>
-                    </div>
+                    </div>*/}
 
-                    {/* Ligne 2 : Type, Mélange, Support */}
-                    <div className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-4 flex items-center gap-1">
-                        {[
-                        { val: 'QCU', lbl: 'QCU' },
-                        { val: 'QCM', lbl: 'QCM' },
-                        { val: 'TF', lbl: 'Vrai/Faux' }
-                        ].map((t) => (
-                        <button
-                            key={t.val}
-                            onClick={() => handleQuestionTypeChange(selectedItem, t.val)}
-                            className={`flex-1 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                            selectedItem.qType === t.val
-                                ? 'bg-indigo-600 text-white shadow-sm'
-                                : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300'
-                            }`}
-                        >
-                            {t.lbl}
-                        </button>
-                        ))}
-                    </div>
-
-                    <div className="col-span-4 col-start-9 flex items-center justify-center gap-2 bg-white border border-slate-200 rounded-lg py-1 px-2">
-                        <span className="text-[10px] font-black text-slate-400">Mélange des propositions</span>
-                        {selectedItem.qType === 'TF' ? (
-                        <span className="text-[11px] font-bold text-slate-400">Non</span>
-                        ) : (
-                        <div className="flex items-center gap-2">
-                            <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
-                            <input
-                                type="radio"
-                                checked={selectedItem.shuffleAnswers}
-                                onChange={() => updateItem(selectedItem.id, { shuffleAnswers: true })}
-                                className="accent-indigo-600"
-                            /> Oui
-                            </label>
-                            <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
-                            <input
-                                type="radio"
-                                checked={!selectedItem.shuffleAnswers}
-                                onChange={() => updateItem(selectedItem.id, { shuffleAnswers: false })}
-                                className="accent-indigo-600"
-                            /> Non
-                            </label>
-                        </div>
-                        )}
-                    </div>
-
-                    </div>
                 </div>
-
                 {/* ÉNONCÉ */}
                 <div className="space-y-1 rounded-xl transition-all">
                     <div className="flex items-center justify-between">
@@ -2770,10 +2745,36 @@ useEffect(() => {
 
                 {/* PROPOSITIONS (BALLOON EDITOR — SANS BARRE D'OUTILS FIXE) */}
                 <div className="space-y-1.5">
-                    <div className="flex justify-between items-center">
-                    <label className="text-[11px] font-black text-slate-600 uppercase tracking-wider">
+                   <div className="flex grid grid-cols-12 items-center">
+                    <label className="text-[11px] col-span-5 font-black text-slate-600 uppercase tracking-wider">
                         Propositions <span className="font-normal normal-case text-slate-400">(surlignez le texte pour mettre en forme)</span>
                     </label>
+                        <div className="col-span-3 col-start-9 mr-2 flex items-center justify-center gap-2 bg-white border border-slate-200 rounded-lg py-1 px-2">
+                          <span className="text-[10px] font-black text-slate-400">Mélange activé</span>
+                          {selectedItem.qType === 'TF' ? (
+                          <span className="text-[11px] font-bold text-slate-400">Non</span>
+                          ) : (
+                          <div className="flex items-center gap-2">
+                              <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+                              <input
+                                  type="radio"
+                                  checked={selectedItem.shuffleAnswers}
+                                  onChange={() => updateItem(selectedItem.id, { shuffleAnswers: true })}
+                                  className="accent-indigo-600"
+                              /> Oui
+                              </label>
+                              <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+                              <input
+                                  type="radio"
+                                  checked={!selectedItem.shuffleAnswers}
+                                  onChange={() => updateItem(selectedItem.id, { shuffleAnswers: false })}
+                                  className="accent-indigo-600"
+                              /> Non
+                              </label>
+                          </div>
+                          )}
+                        </div>
+
                     {selectedItem.qType !== 'TF' && (
                         <button
                         onClick={() =>
