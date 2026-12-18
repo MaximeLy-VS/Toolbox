@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   FileText, Check, AlertCircle, Download, UploadCloud, Trash2, Plus, Copy,
-  GripVertical, ChevronRight, ChevronLeft, CheckCircle2, AlertTriangle,
+  GripVertical, ChevronRight, ChevronLeft, ChevronDown, CheckCircle2, AlertTriangle,
   Info, RotateCcw, Bookmark, ListChecks, Settings, FileCode2, Pencil, X, Wand2, Undo2, Loader2,
 } from 'lucide-react';
 import { applyGrepRules } from '../typo-rules.js';
@@ -223,7 +223,13 @@ const createEmptyMission = (index = 1) => ({
 
 const stripHtml = (html) => {
   if (!html) return '';
-  return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  // Ajoute un espace après les balises de bloc/saut de ligne pour éviter de coller deux mots
+  const spaced = html.replace(/(<\/(?:p|div|li|tr|td|th|h[1-6])>|<br\s*\/?>)/gi, '$1 ');
+  const doc = new DOMParser().parseFromString(spaced, 'text/html');
+  return (doc.body.textContent || '')
+    .replace(/\u00A0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 };
 
 const escapeXML = (str = '') =>
@@ -345,7 +351,7 @@ const stripTypo = (str) =>
   str ? str.replace(/<span class="typo-highlight"[^>]*>([\s\S]*?)<\/span>/gi, '$1') : '';
 
 const computeDiff = (oldStr, newStr) => {
-  if (oldStr === newStr || !oldStr || !newStr) return newStr || '';
+  if (oldStr === newStr || !oldStr || !newStr) return escapeXML(newStr || '');
 
   let start = 0;
   while (start < oldStr.length && start < newStr.length && oldStr[start] === newStr[start]) start++;
@@ -356,12 +362,66 @@ const computeDiff = (oldStr, newStr) => {
     endNew--;
   }
 
-  const prefix = oldStr.substring(0, start);
-  const suffix = oldStr.substring(endOld + 1);
+  const prefix = escapeXML(oldStr.substring(0, start));
+  const suffix = escapeXML(oldStr.substring(endOld + 1));
+  const midOld = oldStr.substring(start, endOld + 1);
   const midNew = newStr.substring(start, endNew + 1);
 
-  if (!midNew) return prefix + suffix;
-  return `${prefix}<span class="typo-highlight">${midNew}</span>${suffix}`;
+  let midHtml = '';
+  if (midOld.length < 1500 && midNew.length < 1500) {
+    const matrix = Array(midOld.length + 1)
+      .fill(null)
+      .map(() => Array(midNew.length + 1).fill(0));
+
+    for (let i = 1; i <= midOld.length; i++) {
+      for (let j = 1; j <= midNew.length; j++) {
+        if (midOld[i - 1] === midNew[j - 1]) matrix[i][j] = matrix[i - 1][j - 1] + 1;
+        else matrix[i][j] = Math.max(matrix[i - 1][j], matrix[i][j - 1]);
+      }
+    }
+
+    let i = midOld.length;
+    let j = midNew.length;
+    const diff = [];
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && midOld[i - 1] === midNew[j - 1]) {
+        diff.push({ type: 'equal', value: midOld[i - 1] });
+        i--;
+        j--;
+      } else if (j > 0 && (i === 0 || matrix[i][j - 1] >= matrix[i - 1][j])) {
+        diff.push({ type: 'insert', value: midNew[j - 1] });
+        j--;
+      } else {
+        i--;
+      }
+    }
+    diff.reverse();
+
+    let currentType = null;
+    let currentBuffer = '';
+    const flush = () => {
+      if (!currentBuffer) return;
+      const safe = escapeXML(currentBuffer);
+      midHtml +=
+        currentType === 'insert'
+          ? `<span class="typo-highlight">${safe}</span>`
+          : safe;
+      currentBuffer = '';
+    };
+
+    diff.forEach((op) => {
+      if (op.type !== currentType) {
+        flush();
+        currentType = op.type;
+      }
+      currentBuffer += op.value;
+    });
+    flush();
+  } else {
+    midHtml = `<span class="typo-highlight">${escapeXML(midNew)}</span>`;
+  }
+
+  return prefix + midHtml + suffix;
 };
 
 const applyGrepToHtml = (html) => {
@@ -398,6 +458,42 @@ const applyGrepToHtml = (html) => {
   return { html: root.innerHTML, changed };
 };
 
+const looksLikeCompleteSentence = (text) => {
+  // 1. Négation verbale (quasi-certitude d'un verbe conjugué)
+  if (/\b(ne|n')\s*\S+\s+(pas|plus|jamais|rien|aucun)/i.test(text)) return true;
+
+  // 2. Pronoms sujets et présentatifs
+  if (/\b(il|elle|ils|elles|on|cela|ceci|c’est|c'est|ce\s+sont)\b/i.test(text)) return true;
+
+  // 3. Auxiliaires et verbes conjugués fréquents en QCM
+  if (
+    /\b(est|sont|était|étaient|sera|seront|a|ont|avait|implpique|impliquent|répond|répondent|avaient|aura|auront|peut|peuvent|doit|doivent|fait|font|va|vont|donne|donnent|permet|permettent|contient|contiennent|représente|représentent|correspond|correspondent|semble|semblent|manque|manquent|favorise|favorisent|entraîne|exerce|exercent|stimule|stimulent|entraînent|provoque|provoquent|évite|évitent|augmente|augmentent|diminue|diminuent|nécessite|nécessitent|constitue|constituent|concerne|concernent|présente|présentent|assure|assurent|apporte|apportent|couvre|couvrent)\b/i.test(
+      text
+    )
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+const hasSuperfluousPeriod = (text) => {
+  const clean = text.trim();
+  // Ignore les propositions longues (>= 80 caractères)
+  if (clean.length >= 60) {
+    return false;
+  }
+  // Ignore les fins de phrases à compléter (commençant par une minuscule)
+  if (/^[«"'(\s]*[a-zà-öø-ÿœæ]/.test(clean)) {
+    return false;
+  }
+  // Doit finir par un point simple (pas "..." ni "etc." / "ex.")
+  if (!/\.$/.test(clean) || /\.{2,}$/.test(clean) || /\b(etc|ex|cf)\.$/i.test(clean)) {
+    return false;
+  }
+  return !looksLikeCompleteSentence(clean);
+};
+
 /** Contrôle éditorial non-bloquant : doublons exacts, cohérence typo, feedback vide */
 const auditQuestionEditorial = (q, feedbackMode) => {
   const warnings = [];
@@ -431,10 +527,19 @@ const auditQuestionEditorial = (q, feedbackMode) => {
       warnings.push('Ponctuation finale incohérente (point final présent sur certaines propositions seulement)');
     }
   }
+  // 3. Cohérence typographique (ponctuation finale sur groupe nominal ou phrase non conjuguée) 
+  const superfluousPeriodCount = texts.filter((t) => hasSuperfluousPeriod(t)).length;
+    if (superfluousPeriodCount > 0) {
+      warnings.push(
+        `Point final potentiellement superflu sur ${superfluousPeriodCount} proposition${
+          superfluousPeriodCount > 1 ? 's' : ''
+        } (groupe nominal ou phrase non conjuguée)`
+      );
+    }
 
   // 3. Feedback vide (non-bloquant)
   if (feedbackMode === 'general') {
-    if (!stripHtml(q.fGeneral)) warnings.push('Feedback général (Explication) vide');
+    if (!stripHtml(q.fGeneral)) warnings.push(`Feedback général (Explication) vide`);
   } else {
     if (!stripHtml(q.fCorrect) || !stripHtml(q.fIncorrect)) {
       warnings.push('Un ou plusieurs feedbacks différenciés sont vides');
@@ -658,7 +763,7 @@ const createWordRun = (xmlDoc, text, style = {}, baseRPr = null) => {
   return r;
 };
 
-const setCellPlainText = (xmlDoc, cellNode, text) => {
+const setCellPlainText = (xmlDoc, cellNode, text, style = {}) => {
   if (!cellNode) return;
   const firstP = cellNode.getElementsByTagName('w:p')[0];
   const pPrTemplate = firstP?.getElementsByTagName('w:pPr')[0]?.cloneNode(true) || null;
@@ -670,7 +775,7 @@ const setCellPlainText = (xmlDoc, cellNode, text) => {
 
   const p = xmlDoc.createElementNS(W_NS, 'w:p');
   if (pPrTemplate) p.appendChild(pPrTemplate);
-  p.appendChild(createWordRun(xmlDoc, text, {}, rPrTemplate));
+  p.appendChild(createWordRun(xmlDoc, text, style, rPrTemplate));
   cellNode.appendChild(p);
 };
 
@@ -1135,6 +1240,7 @@ export default function QuizAuthorApp() {
   const fileHandleRef = useRef(null);
   const [grepCount, setGrepCount] = useState(null); // null | nombre de modifs
   const grepTimerRef = useRef(null);
+  const [showAdvancedMeta, setShowAdvancedMeta] = useState(false);
 
 // Réinitialise le bouton si l'auteur change de question
 useEffect(() => {
@@ -1867,12 +1973,14 @@ useEffect(() => {
             const rowClone = templateRowB.cloneNode(true);
             deduplicateWordIds(rowClone, idCounter);
             const cells = rowClone.getElementsByTagName('w:tc');
+            const textStyle = q.isEssential ? { color: 'FF0000', bold: true } : {};
+
             if (cells[0]) setCellPlainText(xmlDoc, cells[0], ''); // Page réservée CIF
-            if (cells[1]) setCellPlainText(xmlDoc, cells[1], String(idx + 1));
+            if (cells[1]) setCellPlainText(xmlDoc, cells[1], String(idx + 1), textStyle);
             if (cells[2]) setCellPlainText(xmlDoc, cells[2], ''); // Pas de regroupements
-            if (cells[3]) setCellPlainText(xmlDoc, cells[3], q.acquisitionLevel || '');
+            if (cells[3]) setCellPlainText(xmlDoc, cells[3], q.acquisitionLevel || '', textStyle);
             if (cells[4]) setWordCheckbox(xmlDoc, cells[4], 0, q.isRandom);
-            if (cells[5]) setCellPlainText(xmlDoc, cells[5], String(idx + 1));
+            if (cells[5]) setCellPlainText(xmlDoc, cells[5], String(idx + 1), textStyle);
             tableBStruct.appendChild(rowClone);
           });
         }
@@ -2609,24 +2717,6 @@ useEffect(() => {
                     </span>
                     </div>
                     <div className="flex items-center gap-4">
-                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
-                        <input
-                        type="checkbox"
-                        checked={selectedItem.isRandom}
-                        onChange={(e) => updateItem(selectedItem.id, { isRandom: e.target.checked })}
-                        className="accent-indigo-600"
-                        />
-                        Aléatoire
-                    </label>
-                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-red-600 cursor-pointer">
-                        <input
-                        type="checkbox"
-                        checked={selectedItem.isEssential}
-                        onChange={(e) => updateItem(selectedItem.id, { isEssential: e.target.checked })}
-                        className="accent-red-600"
-                        />
-                        Essentielle
-                    </label>
                     <button
                         onClick={() => handleMagicGrep(selectedItem)}
                         title="Appliquer les règles typographiques GREP sur cette question"
@@ -2651,81 +2741,131 @@ useEffect(() => {
                     </div>
                 </div>
 
-                {/* GRILLE MÉTADONNÉES + TYPE + MÉLANGE + SUPPORT (FAÇON TABLEAU WORD) */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
-                    {/* Ligne 1 : Type, Mélange, Support */}
-                    <div className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-4 flex items-center gap-1">
+                {/* GRILLE MÉTADONNÉES + TIROIR OPTIONS AVANCÉES */}
+                {(() => {
+                  const hasAdvancedValues = Boolean(
+                    selectedItem.objective?.trim() ||
+                    selectedItem.support?.trim() ||
+                    selectedItem.isRandom ||
+                    selectedItem.isEssential
+                  );
+
+                  return (
+                    <div className="relative bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-3">
+                      {/* Ligne 1 : Toujours visible (Typologie, Niveau d'acquisition, Points) */}
+                      <div className="grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-5 flex items-center gap-1">
+                          <p className="text-xs mr-2 font-bold text-slate-500 tracking-wider">Typologie</p>
                           {[
-                          { val: 'QCU', lbl: 'QCU' },
-                          { val: 'QCM', lbl: 'QCM' },
-                          { val: 'TF', lbl: 'Vrai/Faux' }
+                            { val: 'QCU', lbl: 'QCU' },
+                            { val: 'QCM', lbl: 'QCM' },
+                            { val: 'TF', lbl: 'Vrai/Faux' }
                           ].map((t) => (
-                          <button
+                            <button
                               key={t.val}
                               onClick={() => handleQuestionTypeChange(selectedItem, t.val)}
                               className={`flex-1 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                              selectedItem.qType === t.val
+                                selectedItem.qType === t.val
                                   ? 'bg-indigo-600 text-white shadow-sm'
                                   : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300'
                               }`}
-                          >
+                            >
                               {t.lbl}
-                          </button>
+                            </button>
                           ))}
-                      </div>
+                        </div>
 
-                      <div className="col-span-3 col-start-8">
+                        <div className="col-span-3 col-start-8">
                           <select
-                          value={selectedItem.acquisitionLevel}
-                          onChange={(e) => updateItem(selectedItem.id, { acquisitionLevel: e.target.value })}
-                          className="w-full px-2 py-0.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-400"
+                            value={selectedItem.acquisitionLevel}
+                            onChange={(e) => updateItem(selectedItem.id, { acquisitionLevel: e.target.value })}
+                            className="w-full px-2 py-0.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-400"
                           >
-                          {ACQUISITION_LEVELS.map((lvl) => (
+                            {ACQUISITION_LEVELS.map((lvl) => (
                               <option key={lvl} value={lvl}>{lvl || 'Niveau d’acquisition...'}</option>
-                          ))}
+                            ))}
                           </select>
-                      </div>
-                      <div className="col-span-2 flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
+                        </div>
+
+                        <div className="col-span-2 flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
                           <span className="text-[10px] ml-2 font-black text-slate-400">Points</span>
                           <input
-                          type="number"
-                          min="0.5"
-                          step="0.5"
-                          value={selectedItem.points}
-                          onChange={(e) => updateItem(selectedItem.id, { points: Number(e.target.value) })}
-                          className="w-full text-xs font-bold text-slate-800 text-right focus:outline-none"
+                            type="number"
+                            min="0.5"
+                            step="0.5"
+                            value={selectedItem.points}
+                            onChange={(e) => updateItem(selectedItem.id, { points: Number(e.target.value) })}
+                            className="w-full text-xs font-bold text-slate-800 text-right focus:outline-none"
                           />
+                        </div>
                       </div>
 
-                    </div>
-                  
-                    {/* Ligne 2 : Objectif, Support 
-                    <div className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-4">
-                        <input
-                        type="text"
-                        value={selectedItem.objective}
-                        onChange={(e) => updateItem(selectedItem.id, { objective: e.target.value })}
-                        placeholder="Objectif pédagogique (optionnel)..."
-                        className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-400"
-                        />
-                    </div>
-                    
-                    <div className="col-span-3">
-                        <input
-                        type="text"
-                        value={selectedItem.support}
-                        onChange={(e) => updateItem(selectedItem.id, { support: e.target.value })}
-                        placeholder="Support (ex: schéma, annexe)..."
-                        className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-400"
-                        />
-                    </div>
-                    </div>*/}
+                      {/* Ligne 2 (Tiroir dépliable) : Objectif, Support, Aléatoire, Essentielle */}
+                      {showAdvancedMeta && (
+                        <div className="mt-2.5 pt-1.5 border-t border-slate-200/80 grid grid-cols-12 gap-2 items-center animate-fade-in">
+                          <div className="col-span-5">
+                            <input
+                              type="text"
+                              value={selectedItem.objective}
+                              onChange={(e) => updateItem(selectedItem.id, { objective: e.target.value })}
+                              placeholder="Objectif pédagogique (optionnel)..."
+                              className="w-full px-2.5 py-0.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-400"
+                            />
+                          </div>
 
-                </div>
+                          <div className="col-span-4">
+                            <input
+                              type="text"
+                              value={selectedItem.support}
+                              onChange={(e) => updateItem(selectedItem.id, { support: e.target.value })}
+                              placeholder="Support (ex: schéma, annexe)..."
+                              className="w-full px-2.5 py-0.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-400"
+                            />
+                          </div>
+
+                          <div className="col-span-3 flex items-center justify-end gap-3 pr-1">
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={selectedItem.isRandom}
+                                onChange={(e) => updateItem(selectedItem.id, { isRandom: e.target.checked })}
+                                className="accent-indigo-600"
+                              />
+                              Aléatoire
+                            </label>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-red-600 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={selectedItem.isEssential}
+                                onChange={(e) => updateItem(selectedItem.id, { isEssential: e.target.checked })}
+                                className="accent-red-600"
+                              />
+                              Essentielle
+                            </label>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Languette chevron en bas à droite */}
+                      <button
+                        type="button"
+                        onClick={() => setShowAdvancedMeta((prev) => !prev)}
+                        title={showAdvancedMeta ? 'Masquer les options avancées' : 'Afficher objectif, support, aléatoire et essentielle'}
+                        className="absolute -bottom-3 right-6 h-3 px-2.5 bg-slate-50 hover:bg-slate-100 border border-t-0 border-slate-200 rounded-b-lg flex items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 transition-colors shadow-xs"
+                      >
+                        {!showAdvancedMeta && hasAdvancedValues && (
+                          <span className="w-1 h-1 rounded-full bg-indigo-500" title="Des options avancées sont renseignées" />
+                        )}
+                        <ChevronDown
+                          size={13}
+                          className={`transition-transform duration-200 ${showAdvancedMeta ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    </div>
+                  );
+                })()}
                 {/* ÉNONCÉ */}
-                <div className="space-y-1 rounded-xl transition-all">
+                <div className="space-y-1 rounded-xl transition-all pt-2">
                     <div className="flex items-center justify-between">
                     <label className="text-[11px] font-black text-slate-600 uppercase tracking-wider">
                         Énoncé de la question *
@@ -2745,7 +2885,7 @@ useEffect(() => {
 
                 {/* PROPOSITIONS (BALLOON EDITOR — SANS BARRE D'OUTILS FIXE) */}
                 <div className="space-y-1.5">
-                   <div className="flex grid grid-cols-12 items-center">
+                   <div className="flex grid grid-cols-12 items-center mb-2">
                     <label className="text-[11px] col-span-5 font-black text-slate-600 uppercase tracking-wider">
                         Propositions <span className="font-normal normal-case text-slate-400">(surlignez le texte pour mettre en forme)</span>
                     </label>
@@ -2941,10 +3081,10 @@ useEffect(() => {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-sm font-black tracking-widest text-slate-400">
-                  Tableau récapitulatif généré automatiquement
+                  Tableau récapitulatif
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Vous pouvez ajuster ici le niveau d'acquisition ou le caractère aléatoire de chaque question.
+                  Vous pouvez ajuster ici le niveau d'acquisition, le caractère essentiel pour les DCA ou le caractère aléatoire de chaque question.
                 </p>
               </div>
               <div className="flex gap-3 text-xs font-bold">
@@ -2977,6 +3117,7 @@ useEffect(() => {
                     <th className="p-3">N° Apprenant</th>
                     <th className="p-3">Aperçu énoncé</th>
                     <th className="p-3">Niveau d'acquisition</th>
+                    <th className="p-3 text-center">Question Essentielle</th>
                     <th className="p-3 text-center">Aléatoire</th>
                     <th className="p-3 text-right">Points</th>
                     <th className="p-3 text-right">N° Auteur</th>
@@ -2984,9 +3125,9 @@ useEffect(() => {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {questionsOnly.map((q, idx) => (
-                    <tr key={q.id} className="hover:bg-slate-50 text-xs/[0.5rem]">
+                    <tr key={q.id} className={`text-xs/[0.5rem] ${q.isEssential ? 'bg-red-100 hover:bg-red-200' : 'bg-white hover:bg-slate-50'}`}>
                       <td className="px-3 py-0.5 text-slate-400 italic">Réservé CIF</td>
-                      <td className="px-3 py-0.5 font-bold text-slate-700">{idx + 1}</td>
+                      <td className={`text-xs font-black px-3 py-0.5 ${q.isEssential ? 'text-red-600' : 'text-slate-800'}`}>{idx + 1}</td>
                       <td className="px-3 py-0.5 text-slate-600 max-w-xs truncate">{stripHtml(q.statement) || '—'}</td>
                       <td className="px-3 py-0.5">
                         <select
@@ -2998,6 +3139,14 @@ useEffect(() => {
                             <option key={lvl} value={lvl}>{lvl || '—'}</option>
                           ))}
                         </select>
+                      </td>
+                      <td className="p-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={q.isEssential}
+                          onChange={(e) => updateItem(q.id, { isEssential: e.target.checked })}
+                          className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                        />
                       </td>
                       <td className="p-3 text-center">
                         <input
